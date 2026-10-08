@@ -1,0 +1,20 @@
+{
+  "name": "jasur-shukurov-american-psycho-portfolio",
+  "version": "1.0.0",
+  "description": "Executive portfolio & about me website in American Psycho aesthetic for Jasur Shukurov",
+  "main": "index.html",
+  "scripts": {
+    "start": "npx serve .",
+    "deploy": "vercel --prod"
+  },
+  "keywords": [
+    "portfolio",
+    "ai-engineer",
+    "jasur-shukurov",
+    "american-psycho",
+    "school-21",
+    "antigravity"
+  ],
+  "author": "Jasur Shukurov",
+  "license": "MIT"
+}
