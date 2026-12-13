@@ -2,11 +2,13 @@ BEGIN:VCARD
 VERSION:3.0
 N:Shukurov;Jasur;Otabek o'g'li;;
 FN:Jasur Shukurov
-ORG:Antigravity Systems;Cognitive Architecture
-TITLE:Chief Executive & Lead AI Architect
+ORG:MedLoop AI;Launch Lab 21
+TITLE:Founder & Systems Architect
 TEL;TYPE=CELL,VOICE:+998882233334
+EMAIL;TYPE=INTERNET,PREF:jasurshukurov701@gmail.com
 URL;TYPE=Telegram Channel:https://t.me/Shukurov_Jasur
 URL;TYPE=Telegram Personal:https://t.me/jasurceo
+URL;TYPE=GitHub:https://github.com/ijacur
 X-SOCIALPROFILE;TYPE=Instagram:https://instagram.com/jasurceo
-NOTE:AI Systems Engineering | School 21 (C/C++) | SamSMU Healthcare Management | Commercial Arbitrage
+NOTE:Founder of MedLoop AI (Launch Lab 21) | Dorboz 3D | School 21 (Irbis, machampk) | SamSMU Healthcare Management (2025-2029)
 END:VCARD

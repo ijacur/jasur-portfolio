@@ -1,7 +1,7 @@
 {
-  "name": "jasur-shukurov-american-psycho-portfolio",
-  "version": "1.0.0",
-  "description": "Executive portfolio & about me website in American Psycho aesthetic for Jasur Shukurov",
+  "name": "jasur-shukurov-founder-dossier",
+  "version": "2.0.0",
+  "description": "Clinical & Deep-Tech Founder Dossier for Jasur Shukurov: MedLoop AI (Launch Lab 21), Dorboz 3D, School 21 systems engineering, and SamSMU Healthcare Management.",
   "main": "index.html",
   "scripts": {
     "start": "npx serve .",
@@ -10,11 +10,13 @@
   },
   "keywords": [
     "portfolio",
-    "ai-engineer",
+    "medloop-ai",
+    "launch-lab-21",
+    "dorboz-3d",
     "jasur-shukurov",
-    "american-psycho",
     "school-21",
-    "antigravity"
+    "sammu",
+    "webmcp"
   ],
   "author": "Jasur Shukurov",
   "license": "MIT"

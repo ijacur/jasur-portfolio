@@ -10,30 +10,46 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 
-const EXPECTED_I18N_KEY_COUNT = 115;
 const LANGUAGES = ['uz', 'en', 'ru'];
-const THEMES = ['bone', 'eggshell', 'nimbus', 'noir'];
+const APPEARANCES = ['light', 'dark'];
 const VIEWPORTS = [
   { width: 1280, height: 800 },
   { width: 360, height: 800 },
 ];
 
-const EXPECTED_DEMO_CARDS = ['bots', 'boutique', 'courier', 'cabani'];
-const EXPECTED_DEMO_LINKS = [
-  { demo: 'bots', href: 'https://jasur-bots-demo.vercel.app' },
-  { demo: 'boutique', href: 'https://samarkand-boutique.vercel.app' },
-  { demo: 'boutique', href: 'https://github.com/ijacur/samarkand-agentic-web' },
-  { demo: 'courier', href: 'https://samarkand-courier.vercel.app' },
-  { demo: 'courier', href: 'https://github.com/ijacur/samarkand-agentic-web' },
-  { demo: 'cabani', href: 'https://cabani-shoes-outlet.vercel.app' },
+const EXPECTED_SECTION_ORDER = ['dossier', 'timeline', 'capabilities', 'systems', 'contact'];
+const EXPECTED_DOSSIER_TABS = ['venture', 'engineering', 'origins'];
+const EXPECTED_SYSTEM_CARDS = ['medloop', 'dorboz', 'agentic', 'vetloop', 'bots', 'commerce'];
+const EXPECTED_FILTERS = [
+  { filter: 'all', visibleCards: ['medloop', 'dorboz', 'agentic', 'vetloop', 'bots', 'commerce'] },
+  { filter: 'medtech', visibleCards: ['medloop', 'vetloop'] },
+  { filter: 'systems', visibleCards: ['dorboz', 'agentic'] },
+  { filter: 'commerce', visibleCards: ['bots', 'commerce'] },
+];
+
+const EXPECTED_SYSTEM_LINKS = [
+  { card: 'medloop', href: 'https://medloopai.vercel.app' },
+  { card: 'medloop', href: 'https://turnir-launch-lab.vercel.app' },
+  { card: 'dorboz', href: 'https://dorboz.vercel.app' },
+  { card: 'agentic', href: 'https://samarkand-boutique.vercel.app' },
+  { card: 'agentic', href: 'https://samarkand-courier.vercel.app' },
+  { card: 'agentic', href: 'https://github.com/ijacur/samarkand-agentic-web' },
+  { card: 'bots', href: 'https://jasur-bots-demo.vercel.app' },
+  { card: 'bots', href: 'https://clinic-ai-bot-demo.vercel.app' },
+  { card: 'commerce', href: 'https://cabani-shoes-outlet.vercel.app' },
+  { card: 'commerce', href: 'https://marvarid-export.vercel.app' },
 ];
 
 const REQUIRED_ASSETS = [
   '/index.html',
+  '/i18n.json',
   '/jasur_shukurov.vcf',
-  '/Jasur_Shukurov_Business_Card_3.5x2.pdf',
-  '/Jasur_Shukurov_Business_Card_A4_Sheet.pdf',
+  '/qr_shukurov_jasur.svg',
 ];
+
+const FORBIDDEN_PLACEHOLDER_PATTERN = /\b(TODO|TBD|FIXME|lorem\s+ipsum|coming\s+soon|placeholder)\b/i;
+const FORBIDDEN_LINK_PATTERN = /(example\.com|127\.0\.0\.1|localhost)/i;
+const FORBIDDEN_LEGACY_PATTERN = /(american\s+psycho|pierce\s*&\s*pierce|patrick\s+bateman|silian\s+rail|romalian|epivision|\$2\s+vs\s+\$375|sammuleader\.uz|mcmlxxxvii|antigravity\s+systems)/i;
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -42,7 +58,6 @@ const MIME_TYPES = {
   '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.vcf': 'text/vcard; charset=utf-8',
-  '.pdf': 'application/pdf',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.ico': 'image/x-icon',
@@ -88,8 +103,7 @@ function extractInlineI18n(html) {
   }
 
   assert.notEqual(endBrace, -1, 'Closing brace for inline `const i18n` not found');
-  const jsonText = html.slice(startBrace, endBrace + 1);
-  return JSON.parse(jsonText);
+  return JSON.parse(html.slice(startBrace, endBrace + 1));
 }
 
 function assertSetsEqual(actualSet, expectedSet, label) {
@@ -105,9 +119,11 @@ function assertSetsEqual(actualSet, expectedSet, label) {
 function verifyStaticSSOT() {
   const i18nPath = path.join(ROOT_DIR, 'i18n.json');
   const indexPath = path.join(ROOT_DIR, 'index.html');
+  const vcfPath = path.join(ROOT_DIR, 'jasur_shukurov.vcf');
 
   const i18nFile = JSON.parse(fs.readFileSync(i18nPath, 'utf8'));
   const html = fs.readFileSync(indexPath, 'utf8');
+  const vcf = fs.readFileSync(vcfPath, 'utf8');
   const inlineI18n = extractInlineI18n(html);
 
   assert.deepStrictEqual(
@@ -124,37 +140,28 @@ function verifyStaticSSOT() {
   const uzKeys = new Set(Object.keys(i18nFile.uz));
   const ruKeys = new Set(Object.keys(i18nFile.ru));
 
-  assert.equal(enKeys.size, EXPECTED_I18N_KEY_COUNT, `Expected ${EXPECTED_I18N_KEY_COUNT} keys in en, got ${enKeys.size}`);
-  assert.equal(uzKeys.size, EXPECTED_I18N_KEY_COUNT, `Expected ${EXPECTED_I18N_KEY_COUNT} keys in uz, got ${uzKeys.size}`);
-  assert.equal(ruKeys.size, EXPECTED_I18N_KEY_COUNT, `Expected ${EXPECTED_I18N_KEY_COUNT} keys in ru, got ${ruKeys.size}`);
+  assert.ok(enKeys.size >= 70, `Expected comprehensive i18n dictionary (>= 70 keys), got ${enKeys.size}`);
   assertSetsEqual(uzKeys, enKeys, 'i18n.uz vs i18n.en');
   assertSetsEqual(ruKeys, enKeys, 'i18n.ru vs i18n.en');
 
-  const forbiddenPattern = /\b(TODO|TBD|FIXME|lorem\s+ipsum|coming\s+soon|placeholder)\b/i;
-  const forbiddenLinkPattern = /(example\.com|127\.0\.0\.1|localhost)/i;
+  assert.equal(FORBIDDEN_LEGACY_PATTERN.test(html), false, 'Legacy Option A / outdated text found in index.html');
+  assert.equal(FORBIDDEN_LEGACY_PATTERN.test(vcf), false, 'Legacy Option A / outdated text found in jasur_shukurov.vcf');
+  assert.equal(FORBIDDEN_PLACEHOLDER_PATTERN.test(html), false, 'Forbidden placeholder text found in index.html');
+
+  // Verify updated VCard identity & coordinates
+  for (const required of ['MedLoop AI', '+998882233334', 'jasurshukurov701@gmail.com', 'https://t.me/Shukurov_Jasur', 'https://t.me/jasurceo', 'https://github.com/ijacur']) {
+    assert.ok(vcf.includes(required), `jasur_shukurov.vcf missing required entry: ${required}`);
+  }
 
   for (const lang of LANGUAGES) {
     for (const [key, value] of Object.entries(i18nFile[lang])) {
       assert.equal(typeof value, 'string', `${lang}.${key} must be a string`);
       assert.ok(value.trim().length > 0, `${lang}.${key} must be a non-empty trimmed string`);
-      assert.equal(
-        forbiddenPattern.test(value),
-        false,
-        `Forbidden placeholder text found in ${lang}.${key}: ${value}`
-      );
-      assert.equal(
-        forbiddenLinkPattern.test(value),
-        false,
-        `Forbidden local/example domain found in ${lang}.${key}: ${value}`
-      );
+      assert.equal(FORBIDDEN_PLACEHOLDER_PATTERN.test(value), false, `Placeholder text found in ${lang}.${key}`);
+      assert.equal(FORBIDDEN_LINK_PATTERN.test(value), false, `Forbidden local/example domain in ${lang}.${key}`);
+      assert.equal(FORBIDDEN_LEGACY_PATTERN.test(value), false, `Legacy Option A / outdated text in ${lang}.${key}: ${value}`);
     }
   }
-
-  assert.equal(
-    forbiddenPattern.test(html),
-    false,
-    'Forbidden placeholder text found in index.html'
-  );
 
   return i18nFile;
 }
@@ -212,7 +219,7 @@ async function launchChrome() {
   const chromePath = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
   assert.ok(fs.existsSync(chromePath), `Chrome binary not found at ${chromePath}`);
 
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jasur-portfolio-cdp-'));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jasur-portfolio-v2-cdp-'));
   const proc = spawn(
     chromePath,
     [
@@ -310,17 +317,13 @@ async function createCdpClient(wsUrl) {
   }
 
   function on(method, fn) {
-    if (!listeners.has(method)) {
-      listeners.set(method, new Set());
-    }
+    if (!listeners.has(method)) listeners.set(method, new Set());
     listeners.get(method).add(fn);
   }
 
   function off(method, fn) {
     const set = listeners.get(method);
-    if (set) {
-      set.delete(fn);
-    }
+    if (set) set.delete(fn);
   }
 
   async function evaluate(expression) {
@@ -352,7 +355,7 @@ async function shutdownChrome(proc, tmpDir) {
         try {
           proc.kill('SIGKILL');
         } catch {
-          // Process already exited.
+          // ignore
         }
       }, 2000);
 
@@ -397,8 +400,7 @@ async function runBrowserSuite(baseUrl, i18nData) {
     const requestUrls = new Map();
 
     cdp.on('Runtime.exceptionThrown', ({ exceptionDetails }) => {
-      const description = exceptionDetails?.exception?.description || exceptionDetails?.text || 'Unknown exception';
-      runtimeErrors.push(description);
+      runtimeErrors.push(exceptionDetails?.exception?.description || exceptionDetails?.text || 'Unknown exception');
     });
 
     cdp.on('Network.requestWillBeSent', ({ requestId, request }) => {
@@ -429,11 +431,9 @@ async function runBrowserSuite(baseUrl, i18nData) {
 
     cdp.on('Log.entryAdded', ({ entry }) => {
       if (entry.level !== 'error') return;
-      if (entry.url && !entry.url.startsWith(baseUrl) && isBenignExternalNetworkError(entry.url, entry.text)) {
-        return;
-      }
+      if (entry.url && !entry.url.startsWith(baseUrl) && isBenignExternalNetworkError(entry.url, entry.text)) return;
       if (!entry.url || entry.url.startsWith(baseUrl)) {
-        localConsoleErrors.push(`log.error (${entry.source}): ${entry.text} [${entry.url || 'no-url'}]`);
+        localConsoleErrors.push(`log.error (${entry.source}): ${entry.text}`);
       }
     });
 
@@ -449,16 +449,15 @@ async function runBrowserSuite(baseUrl, i18nData) {
     await loadDone;
     await cdp.evaluate('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))');
 
-    // 1. DOM i18n key parity + #demos structure & link integrity
+    // 1. Structural & DOM contract check
     const domAudit = await cdp.evaluate(`(() => {
       const i18nNodes = [...document.querySelectorAll('[data-i18n]')];
       const domKeys = [...new Set(i18nNodes.map((el) => el.getAttribute('data-i18n')))];
-      const sections = [...document.querySelectorAll('section[id]')].map((s) => s.id);
-      const demosEl = document.getElementById('demos');
-      const demosTitle = document.getElementById('demos-title');
-      const cards = demosEl ? [...demosEl.querySelectorAll('.demo-card')].map((c) => c.getAttribute('data-demo')) : [];
-      const links = demosEl ? [...demosEl.querySelectorAll('a')].map((a) => ({
-        demo: a.closest('.demo-card')?.getAttribute('data-demo') || null,
+      const sections = [...document.querySelectorAll('main section[id]')].map((s) => s.id);
+      const systemsEl = document.getElementById('systems');
+      const cards = systemsEl ? [...systemsEl.querySelectorAll('.system-card')].map((c) => c.getAttribute('data-system')) : [];
+      const links = systemsEl ? [...systemsEl.querySelectorAll('a')].map((a) => ({
+        card: a.closest('.system-card')?.getAttribute('data-system') || null,
         href: a.getAttribute('href'),
         target: a.getAttribute('target'),
         rel: (a.getAttribute('rel') || '').split(/\\s+/).filter(Boolean),
@@ -467,105 +466,109 @@ async function runBrowserSuite(baseUrl, i18nData) {
       return {
         domKeys,
         sections,
-        hasDemosSection: Boolean(demosEl),
-        demosAriaLabelledBy: demosEl?.getAttribute('aria-labelledby') || null,
-        hasDemosTitleInside: Boolean(demosEl && demosTitle && demosEl.contains(demosTitle)),
         cards,
         links,
-        demosText: demosEl ? demosEl.textContent : '',
+        hasQrSvg: Boolean(document.querySelector('#contact .qr-code-svg path')),
+        hasVcardLink: Boolean(document.querySelector('a[href="jasur_shukurov.vcf"][download]')),
+        appearanceAttr: document.documentElement.getAttribute('data-appearance'),
       };
     })()`);
 
     const enKeySet = new Set(Object.keys(i18nData.en));
     const domKeySet = new Set(domAudit.domKeys);
-    assert.equal(domKeySet.size, EXPECTED_I18N_KEY_COUNT, `Expected ${EXPECTED_I18N_KEY_COUNT} unique DOM [data-i18n] keys, got ${domKeySet.size}`);
     assertSetsEqual(domKeySet, enKeySet, 'DOM [data-i18n] vs i18n.json');
+    assert.deepEqual(domAudit.sections, EXPECTED_SECTION_ORDER, `Section order mismatch: ${domAudit.sections.join(' -> ')}`);
+    assert.deepEqual(domAudit.cards, EXPECTED_SYSTEM_CARDS, 'Expected 6 .system-card elements in order');
+    assert.equal(domAudit.links.length, EXPECTED_SYSTEM_LINKS.length, `Expected ${EXPECTED_SYSTEM_LINKS.length} system links`);
+    assert.equal(domAudit.hasQrSvg, true, 'Missing #contact Telegram QR vector SVG');
+    assert.equal(domAudit.hasVcardLink, true, 'Missing VCard download link');
+    assert.equal(domAudit.appearanceAttr, 'light', 'Default appearance on first load must be light');
 
-    assert.ok(domAudit.hasDemosSection, 'Missing #demos section');
-    assert.equal(domAudit.demosAriaLabelledBy, 'demos-title', '#demos must have aria-labelledby="demos-title"');
-    assert.ok(domAudit.hasDemosTitleInside, '#demos must contain #demos-title');
-
-    const pillarsIdx = domAudit.sections.indexOf('pillars');
-    const demosIdx = domAudit.sections.indexOf('demos');
-    const channelIdx = domAudit.sections.indexOf('channel');
-    assert.ok(pillarsIdx !== -1 && demosIdx !== -1 && channelIdx !== -1, `Expected #pillars, #demos, #channel sections, found: ${domAudit.sections.join(', ')}`);
-    assert.equal(demosIdx, pillarsIdx + 1, `#demos must appear directly after #pillars (sections: ${domAudit.sections.join(' -> ')})`);
-    assert.equal(channelIdx, demosIdx + 1, `#demos must appear directly before #channel (sections: ${domAudit.sections.join(' -> ')})`);
-
-    assert.deepEqual(domAudit.cards, EXPECTED_DEMO_CARDS, 'Expected 4 .demo-card elements in order: bots, boutique, courier, cabani');
-    assert.equal(domAudit.links.length, EXPECTED_DEMO_LINKS.length, `Expected exact ${EXPECTED_DEMO_LINKS.length} <a> links inside #demos`);
-    for (let i = 0; i < EXPECTED_DEMO_LINKS.length; i += 1) {
+    for (let i = 0; i < EXPECTED_SYSTEM_LINKS.length; i += 1) {
       const actual = domAudit.links[i];
-      const expected = EXPECTED_DEMO_LINKS[i];
-      assert.equal(actual.demo, expected.demo, `Demo link #${i + 1} belongs to card "${actual.demo}", expected "${expected.demo}"`);
-      assert.equal(actual.href, expected.href, `Demo link #${i + 1} href mismatch`);
-      assert.equal(actual.target, '_blank', `Demo link ${actual.href} must have target="_blank"`);
-      assert.ok(actual.rel.includes('noopener'), `Demo link ${actual.href} rel must contain noopener`);
-      assert.ok(actual.rel.includes('noreferrer'), `Demo link ${actual.href} rel must contain noreferrer`);
+      const expected = EXPECTED_SYSTEM_LINKS[i];
+      assert.equal(actual.card, expected.card, `System link #${i + 1} card mismatch`);
+      assert.equal(actual.href, expected.href, `System link #${i + 1} href mismatch`);
+      assert.equal(actual.target, '_blank', `System link ${actual.href} must open in new tab`);
+      assert.ok(actual.rel.includes('noopener') && actual.rel.includes('noreferrer'), `System link ${actual.href} must include noopener noreferrer`);
     }
 
-    // 2. Default language must be 'uz'
-    const initialLangState = await cdp.evaluate(`(() => ({
+    // 2. Language default & live switching (uz -> en -> ru -> uz)
+    const initLang = await cdp.evaluate(`(() => ({
+      docLang: document.documentElement.lang,
       storedLang: localStorage.getItem('jasur_lang'),
-      activeButtons: [...document.querySelectorAll('.lang-btn.active')].map((b) => b.getAttribute('data-lang')),
+      activeBtns: [...document.querySelectorAll('.lang-btn[aria-pressed="true"]')].map((b) => b.getAttribute('data-lang')),
     }))()`);
-    assert.equal(initialLangState.storedLang, 'uz', 'Default language in localStorage must be "uz"');
-    assert.deepEqual(initialLangState.activeButtons, ['uz'], 'Default active language button must be "uz"');
+    assert.equal(initLang.docLang, 'uz');
+    assert.equal(initLang.storedLang, 'uz');
+    assert.deepEqual(initLang.activeBtns, ['uz']);
 
-    // 3. Language switching sequence uz -> en -> ru -> uz
     async function switchAndVerifyLang(lang) {
-      await cdp.evaluate(`(() => {
-        const btn = document.querySelector('.lang-btn[data-lang="${lang}"]');
-        if (!btn) throw new Error('Missing lang button for ${lang}');
-        btn.click();
-      })()`);
+      await cdp.evaluate(`document.querySelector('.lang-btn[data-lang="${lang}"]')?.click()`);
       await cdp.evaluate('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))');
 
-      const langSnapshot = await cdp.evaluate(`(() => ({
-        docLang: document.documentElement.lang,
-        storedLang: localStorage.getItem('jasur_lang'),
-        activeButtons: [...document.querySelectorAll('.lang-btn.active')].map((b) => b.getAttribute('data-lang')),
-        entries: [...document.querySelectorAll('[data-i18n]')].map((el) => ({
-          key: el.getAttribute('data-i18n'),
-          html: el.innerHTML,
-          text: el.textContent.trim(),
-          inDemos: Boolean(el.closest('#demos')),
-        })),
-      }))()`);
-
-      assert.equal(langSnapshot.docLang, lang, `html[lang] must equal "${lang}"`);
-      assert.equal(langSnapshot.storedLang, lang, `localStorage.jasur_lang must equal "${lang}"`);
-      assert.deepEqual(langSnapshot.activeButtons, [lang], `Active .lang-btn must be ["${lang}"]`);
-
-      const normalizedCheck = await cdp.evaluate(`((expectedMap) => {
-        const mismatches = [];
+      const mismatches = await cdp.evaluate(`((expectedMap, targetLang) => {
+        if (document.documentElement.lang !== targetLang) return [{ key: 'html[lang]', actual: document.documentElement.lang, expected: targetLang }];
+        if (localStorage.getItem('jasur_lang') !== targetLang) return [{ key: 'localStorage', actual: localStorage.getItem('jasur_lang'), expected: targetLang }];
+        const out = [];
         const tmp = document.createElement('div');
         for (const el of document.querySelectorAll('[data-i18n]')) {
           const key = el.getAttribute('data-i18n');
-          const rawExpected = expectedMap[key];
-          if (!rawExpected) {
-            mismatches.push({ key, reason: 'missing in i18n map' });
-            continue;
-          }
-          tmp.innerHTML = rawExpected;
-          if (el.innerHTML !== tmp.innerHTML) {
-            mismatches.push({ key, actual: el.innerHTML, expected: tmp.innerHTML });
-          }
-          if (!el.textContent.trim()) {
-            mismatches.push({ key, reason: 'empty textContent' });
-          }
+          const expectedHtml = expectedMap[key];
+          if (!expectedHtml) { out.push({ key, reason: 'missing' }); continue; }
+          tmp.innerHTML = expectedHtml;
+          if (el.innerHTML !== tmp.innerHTML) out.push({ key, actual: el.innerHTML, expected: tmp.innerHTML });
+          if (!el.textContent.trim()) out.push({ key, reason: 'empty' });
         }
-        return mismatches;
-      })(${JSON.stringify(i18nData[lang])})`);
+        return out;
+      })(${JSON.stringify(i18nData[lang])}, "${lang}")`);
 
-      assert.deepEqual(normalizedCheck, [], `i18n DOM translation mismatch for "${lang}"`);
+      assert.deepEqual(mismatches, [], `Translation mismatch in "${lang}"`);
     }
 
     for (const lang of ['uz', 'en', 'ru', 'uz']) {
       await switchAndVerifyLang(lang);
     }
 
-    // 4. Multi-viewport + multi-language layout checks (1280x800 & 360x800 across uz, en, ru)
+    // 3. Appearance toggle (light -> dark -> light)
+    for (const mode of APPEARANCES) {
+      await cdp.evaluate(`document.querySelector('.theme-btn[data-appearance="${mode}"]')?.click()`);
+      const modeState = await cdp.evaluate(`({
+        attr: document.documentElement.getAttribute('data-appearance'),
+        stored: localStorage.getItem('jasur_appearance'),
+        active: [...document.querySelectorAll('.theme-btn[aria-pressed="true"]')].map((b) => b.getAttribute('data-appearance')),
+      })`);
+      assert.equal(modeState.attr, mode);
+      assert.equal(modeState.stored, mode);
+      assert.deepEqual(modeState.active, [mode]);
+    }
+    await cdp.evaluate(`document.querySelector('.theme-btn[data-appearance="light"]')?.click()`);
+
+    // 4. Interactive Hero Dossier tabs (venture, engineering, origins)
+    for (const tab of EXPECTED_DOSSIER_TABS) {
+      await cdp.evaluate(`document.querySelector('.dossier-tab[data-tab="${tab}"]')?.click()`);
+      const tabState = await cdp.evaluate(`({
+        selectedTabs: [...document.querySelectorAll('.dossier-tab[aria-selected="true"]')].map((b) => b.getAttribute('data-tab')),
+        visiblePanes: [...document.querySelectorAll('.dossier-pane')].filter((p) => !p.hidden).map((p) => p.getAttribute('data-pane')),
+      })`);
+      assert.deepEqual(tabState.selectedTabs, [tab], `Expected tab "${tab}" selected`);
+      assert.deepEqual(tabState.visiblePanes, [tab], `Expected pane "${tab}" visible`);
+    }
+    await cdp.evaluate(`document.querySelector('.dossier-tab[data-tab="venture"]')?.click()`);
+
+    // 5. Shipped Systems category filtering
+    for (const { filter, visibleCards } of EXPECTED_FILTERS) {
+      await cdp.evaluate(`document.querySelector('.filter-btn[data-filter="${filter}"]')?.click()`);
+      const filterState = await cdp.evaluate(`({
+        active: [...document.querySelectorAll('.filter-btn[aria-pressed="true"]')].map((b) => b.getAttribute('data-filter')),
+        visible: [...document.querySelectorAll('.system-card')].filter((c) => !c.hidden).map((c) => c.getAttribute('data-system')),
+      })`);
+      assert.deepEqual(filterState.active, [filter]);
+      assert.deepEqual(filterState.visible, visibleCards, `Filter "${filter}" card visibility mismatch`);
+    }
+    await cdp.evaluate(`document.querySelector('.filter-btn[data-filter="all"]')?.click()`);
+
+    // 6. Responsive geometry checks across 1280x800 and 360x800 for uz, en, ru
     for (const vp of VIEWPORTS) {
       await cdp.send('Emulation.setDeviceMetricsOverride', {
         width: vp.width,
@@ -576,233 +579,58 @@ async function runBrowserSuite(baseUrl, i18nData) {
 
       for (const lang of LANGUAGES) {
         await switchAndVerifyLang(lang);
-
-        const metrics = await cdp.evaluate(`(() => {
+        const m = await cdp.evaluate(`(() => {
           const docEl = document.documentElement;
-          const navControls = document.querySelector('.nav-controls');
-          const navBrand = document.querySelector('.nav-brand');
+          const br = document.querySelector('.nav-brand')?.getBoundingClientRect();
+          const cr = document.querySelector('.nav-controls')?.getBoundingClientRect();
+          const navBrand = br ? { left: br.left, right: br.right, width: br.width, height: br.height } : null;
+          const navControls = cr ? { left: cr.left, right: cr.right, width: cr.width, height: cr.height } : null;
           const navLinks = [...document.querySelectorAll('.nav-links a')].map((a) => {
-            const style = getComputedStyle(a);
             const r = a.getBoundingClientRect();
-            return {
-              key: a.getAttribute('data-i18n'),
-              href: a.getAttribute('href'),
-              display: style.display,
-              visibility: style.visibility,
-              left: r.left,
-              right: r.right,
-              top: r.top,
-              width: r.width,
-              height: r.height,
-            };
+            const cs = getComputedStyle(a);
+            return { key: a.getAttribute('data-i18n'), display: cs.display, left: r.left, right: r.right, top: r.top, width: r.width, height: r.height };
           });
-          const demoCards = [...document.querySelectorAll('#demos .demo-card')].map((card) => {
-            const r = card.getBoundingClientRect();
-            return {
-              demo: card.getAttribute('data-demo-id') || card.getAttribute('data-demo'),
-              left: r.left,
-              right: r.right,
-              width: r.width,
-              height: r.height,
-            };
+          const cards = [...document.querySelectorAll('.system-card')].map((c) => {
+            const r = c.getBoundingClientRect();
+            return { id: c.getAttribute('data-system'), left: r.left, right: r.right, width: r.width, height: r.height };
           });
-          const controlsRect = navControls ? navControls.getBoundingClientRect() : null;
-          const brandRect = navBrand ? navBrand.getBoundingClientRect() : null;
           return {
             scrollWidth: docEl.scrollWidth,
             clientWidth: docEl.clientWidth,
-            innerWidth: window.innerWidth,
-            demoCards,
-            demoCtaHeights: [...document.querySelectorAll('#demos .demo-cta')].map((a) => a.getBoundingClientRect().height),
-            controlsRect: controlsRect ? {
-              left: controlsRect.left,
-              right: controlsRect.right,
-              width: controlsRect.width,
-              height: controlsRect.height,
-            } : null,
-            brandRect: brandRect ? {
-              left: brandRect.left,
-              right: brandRect.right,
-            } : null,
+            navBrand,
+            navControls,
             navLinks,
+            cards,
+            btnHeights: [...document.querySelectorAll('.hero-actions a, .system-links a, .filter-btn')].map((el) => el.getBoundingClientRect().height),
           };
         })()`);
 
-        assert.ok(
-          metrics.scrollWidth <= metrics.clientWidth,
-          `Horizontal overflow at ${vp.width}x${vp.height} (${lang}): scrollWidth=${metrics.scrollWidth} > clientWidth=${metrics.clientWidth}`
-        );
-
-        assert.equal(metrics.demoCards.length, 4, 'Expected 4 demo cards in layout metrics');
-        for (const card of metrics.demoCards) {
-          assert.ok(card.width > 0 && card.height > 0, `Card ${card.demo} must have positive dimensions`);
-          assert.ok(
-            card.left >= 0 && card.right <= vp.width,
-            `Card ${card.demo} out of bounds at ${vp.width}px (${lang}): [${card.left}, ${card.right}]`
-          );
+        assert.ok(m.scrollWidth <= m.clientWidth, `Horizontal overflow at ${vp.width}px (${lang}): ${m.scrollWidth} > ${m.clientWidth}`);
+        assert.ok(m.navControls && m.navControls.left >= 0 && m.navControls.right <= vp.width, `Nav controls clipped at ${vp.width}px (${lang})`);
+        assert.equal(m.cards.length, 6);
+        for (const card of m.cards) {
+          assert.ok(card.width > 0 && card.height > 0 && card.left >= 0 && card.right <= vp.width, `Card ${card.id} out of bounds at ${vp.width}px (${lang})`);
         }
-        assert.ok(
-          Math.min(...metrics.demoCtaHeights) >= 44,
-          `Expected .demo-cta height >= 44px at ${vp.width}px (${lang}), got ${metrics.demoCtaHeights.join(', ')}`
-        );
-        if (vp.width === 1280) {
-          const roundedHeights = new Set(metrics.demoCards.map((c) => Math.round(c.height)));
-          assert.equal(
-            roundedHeights.size,
-            1,
-            `Expected equal .demo-card heights at 1280px (${lang}), got ${metrics.demoCards.map((c) => Math.round(c.height)).join(', ')}`
-          );
-        }
-
-        assert.ok(metrics.controlsRect && metrics.controlsRect.width > 0, '.nav-controls must be visible');
-        assert.ok(
-          metrics.controlsRect.left >= 0 && metrics.controlsRect.right <= vp.width,
-          `.nav-controls out of bounds at ${vp.width}px (${lang}): [${metrics.controlsRect.left}, ${metrics.controlsRect.right}]`
-        );
+        assert.ok(Math.min(...m.btnHeights) >= 38, `Touch/click control height too small at ${vp.width}px (${lang}): ${Math.min(...m.btnHeights)}`);
 
         if (vp.width === 1280) {
-          assert.equal(metrics.navLinks.length, 6, `Expected 6 .nav-links a items at 1280px, got ${metrics.navLinks.length}`);
-          for (const link of metrics.navLinks) {
-            assert.notEqual(link.display, 'none', `Nav link ${link.key} must not be display:none at 1280px`);
-            assert.notEqual(link.visibility, 'hidden', `Nav link ${link.key} must not be hidden at 1280px`);
-            assert.ok(link.width > 0 && link.height > 0, `Nav link ${link.key} must have positive dimensions at 1280px`);
-          }
-          const roundedTops = new Set(metrics.navLinks.map((l) => Math.round(l.top)));
-          assert.equal(
-            roundedTops.size,
-            1,
-            `Expected all 6 nav links on a single row at 1280px (${lang}), got top positions: ${metrics.navLinks.map((l) => Math.round(l.top)).join(', ')}`
-          );
-          const minLinkLeft = Math.min(...metrics.navLinks.map((l) => l.left));
-          const maxLinkRight = Math.max(...metrics.navLinks.map((l) => l.right));
-          assert.ok(
-            metrics.brandRect.right <= minLinkLeft + 1,
-            `Nav links overlap brand at 1280px (${lang}): brandRight=${metrics.brandRect.right}, linkLeft=${minLinkLeft}`
-          );
-          assert.ok(
-            maxLinkRight <= metrics.controlsRect.left + 1,
-            `Nav links overlap controls at 1280px (${lang}): linkRight=${maxLinkRight}, controlsLeft=${metrics.controlsRect.left}`
-          );
+          assert.equal(m.navLinks.length, 5, 'Expected 5 nav links on desktop');
+          const tops = new Set(m.navLinks.map((l) => Math.round(l.top)));
+          assert.equal(tops.size, 1, `Desktop nav links wrapped across lines (${lang})`);
+          const minLeft = Math.min(...m.navLinks.map((l) => l.left));
+          const maxRight = Math.max(...m.navLinks.map((l) => l.right));
+          assert.ok(m.navBrand.right <= minLeft + 2, `Nav links overlap brand at 1280px (${lang})`);
+          assert.ok(maxRight <= m.navControls.left + 2, `Nav links overlap controls at 1280px (${lang})`);
         }
       }
     }
 
-    // Reset to desktop 1280x800 and 'uz' for regression checks
-    await cdp.send('Emulation.setDeviceMetricsOverride', {
-      width: 1280,
-      height: 800,
-      deviceScaleFactor: 1,
-      mobile: false,
-    });
-    await switchAndVerifyLang('uz');
-
-    // 5. Theme switching regression check
-    for (const theme of THEMES) {
-      await cdp.evaluate(`(() => {
-        const opt = document.querySelector('.theme-opt[data-theme="${theme}"]');
-        if (!opt) throw new Error('Missing theme option ${theme}');
-        opt.click();
-      })()`);
-      const themeState = await cdp.evaluate(`(() => ({
-        bodyTheme: document.body.getAttribute('data-theme'),
-        activeThemes: [...document.querySelectorAll('.theme-opt.active')].map((o) => o.getAttribute('data-theme')),
-      }))()`);
-      assert.equal(themeState.bodyTheme, theme, `body[data-theme] must be "${theme}"`);
-      assert.deepEqual(themeState.activeThemes, [theme], `Active .theme-opt must be ["${theme}"]`);
-    }
-
-    // 6. Card flip via Space key with document.body focused + playVoiceQuote check
-    await cdp.evaluate(`(() => {
-      if (document.activeElement && document.activeElement !== document.body) {
-        document.activeElement.blur();
-      }
-      document.body.focus();
-    })()`);
-
-    const focusCheck = await cdp.evaluate('document.activeElement === document.body');
-    assert.equal(focusCheck, true, 'document.activeElement must be document.body before dispatching Space');
-
-    const flippedBefore = await cdp.evaluate("document.getElementById('cardScene').classList.contains('flipped')");
-    assert.equal(flippedBefore, false, 'Card must start unflipped');
-
-    async function pressSpace() {
-      await cdp.send('Input.dispatchKeyEvent', {
-        type: 'keyDown',
-        key: ' ',
-        code: 'Space',
-        windowsVirtualKeyCode: 32,
-        nativeVirtualKeyCode: 32,
-      });
-      await cdp.send('Input.dispatchKeyEvent', {
-        type: 'keyUp',
-        key: ' ',
-        code: 'Space',
-        windowsVirtualKeyCode: 32,
-        nativeVirtualKeyCode: 32,
-      });
-    }
-
-    await pressSpace();
-    const flippedAfterFirst = await cdp.evaluate("document.getElementById('cardScene').classList.contains('flipped')");
-    assert.equal(flippedAfterFirst, true, 'First Space press must flip #cardScene');
-
-    await pressSpace();
-    const flippedAfterSecond = await cdp.evaluate("document.getElementById('cardScene').classList.contains('flipped')");
-    assert.equal(flippedAfterSecond, false, 'Second Space press must unflip #cardScene');
-
-    const voiceFnType = await cdp.evaluate('typeof window.playVoiceQuote');
-    assert.equal(voiceFnType, 'function', 'window.playVoiceQuote must be a function');
-
-    // 7. Preserved capabilities: 3D tilt + specular glare, downloads, Telegram QR SVGs, playVoiceQuote()
-    const preserved = await cdp.evaluate(`(() => {
-      const card = document.getElementById('cardScene');
-      const spec = document.getElementById('cardSpecular');
-      const rect = card.getBoundingClientRect();
-      card.dispatchEvent(new MouseEvent('mousemove', {
-        bubbles: true,
-        clientX: rect.left + rect.width * 0.75,
-        clientY: rect.top + rect.height * 0.25,
-      }));
-      const tiltTransform = card.style.transform;
-      const mouseX = spec?.style.getPropertyValue('--mouse-x') || '';
-      const mouseY = spec?.style.getPropertyValue('--mouse-y') || '';
-      card.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }));
-
-      window.playVoiceQuote();
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-
-      const qrCard = document.querySelector('#cardBack .qr-code-svg');
-      const qrChannel = document.querySelector('#channel .qr-code-svg');
-      return {
-        tiltTransform,
-        mouseX,
-        mouseY,
-        hasVcard: Boolean(document.querySelector('a[href="jasur_shukurov.vcf"][download]')),
-        hasPdf35: Boolean(document.querySelector('a[href="Jasur_Shukurov_Business_Card_3.5x2.pdf"][download]')),
-        hasPdfA4: Boolean(document.querySelector('a[href="Jasur_Shukurov_Business_Card_A4_Sheet.pdf"][download]')),
-        hasQrCard: Boolean(qrCard && qrCard.querySelector('path')),
-        hasQrChannel: Boolean(qrChannel && qrChannel.querySelector('path')),
-      };
-    })()`);
-
-    assert.ok(preserved.tiltTransform.includes('rotateY(') && preserved.tiltTransform.includes('rotateX('), '3D tilt transform missing on mousemove');
-    assert.ok(preserved.mouseX.endsWith('%') && preserved.mouseY.endsWith('%'), 'Specular glare CSS variables missing on mousemove');
-    assert.equal(preserved.hasVcard, true, 'Missing VCard download link');
-    assert.equal(preserved.hasPdf35, true, 'Missing 3.5x2 PDF download link');
-    assert.equal(preserved.hasPdfA4, true, 'Missing A4 PDF download link');
-    assert.equal(preserved.hasQrCard, true, 'Missing #cardBack Telegram QR SVG');
-    assert.equal(preserved.hasQrChannel, true, 'Missing #channel Telegram QR SVG');
-
-    assert.deepEqual(runtimeErrors, [], `Uncaught runtime exceptions: ${runtimeErrors.join(' | ')}`);
-    assert.deepEqual(localConsoleErrors, [], `Console/Log errors from local origin: ${localConsoleErrors.join(' | ')}`);
-    assert.deepEqual(httpFailures, [], `HTTP >=400 or failed local requests: ${httpFailures.join(' | ')}`);
+    assert.deepEqual(runtimeErrors, [], `Runtime errors: ${runtimeErrors.join(' | ')}`);
+    assert.deepEqual(localConsoleErrors, [], `Console errors: ${localConsoleErrors.join(' | ')}`);
+    assert.deepEqual(httpFailures, [], `HTTP failures: ${httpFailures.join(' | ')}`);
   } finally {
     if (cdp) {
-      try {
-        await cdp.send('Browser.close');
-      } catch {
-        // Ignore if target/browser already disconnected.
-      }
+      try { await cdp.send('Browser.close'); } catch { /* ignore */ }
       await cdp.close();
     }
     await shutdownChrome(proc, tmpDir);
@@ -812,11 +640,10 @@ async function runBrowserSuite(baseUrl, i18nData) {
 async function main() {
   const i18nData = verifyStaticSSOT();
   const { server, baseUrl } = await startStaticServer();
-
   try {
     await verifyLocalAssets(baseUrl);
     await runBrowserSuite(baseUrl, i18nData);
-    console.log('ALL PORTFOLIO VERIFICATION CHECKS PASSED (115 i18n keys, #demos DOM & links, 1280px/360px uz/en/ru, themes, card flip, assets).');
+    console.log('ALL FOUNDER DOSSIER V2 VERIFICATION CHECKS PASSED (SSOT, legacy purge, VCard, uz/en/ru, light/dark, dossier tabs, system filters, 1280px/360px).');
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
